@@ -1,0 +1,106 @@
+---
+- name: Install my packages in Toolbox
+  hosts: localhost
+  become: true
+
+  vars:
+    username: patrice
+
+  tasks:
+    - name: Install zsh
+      ansible.builtin.dnf:
+        name: zsh
+        state: present
+
+    - name: Check if OH-MY-ZSH is already installed
+      become: false
+      ansible.builtin.stat:
+        path: /var/home/{{ username }}/.oh-my-zsh
+      register: oh_my_zsh_stat
+
+    - name: Dowload OH-MY-ZSH install script
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh
+        dest: /tmp/ohmyzsh_install.sh
+        mode: '0755'
+      when: not oh_my_zsh_stat.stat.exists
+
+    - name: Install oh-my-zsh
+      become: false
+      ansible.builtin.shell: |
+        sh -c "/tmp/ohmyzsh_install.sh"
+      args:
+        creates: /var/home/{{ username }}/.oh-my-zsh
+      when: not oh_my_zsh_stat.stat.exists
+
+    - name: Enable plugins for oh-my-zsh
+      become: false
+      ansible.builtin.lineinfile:
+        path: /home/{{ username }}/.zshrc
+        regexp: '^plugins='
+        line: 'plugins=(git toolbox kubectl)'
+        state: present
+
+    - name: Set custom prompt for toolbox
+      become: false
+      ansible.builtin.lineinfile:
+        path: /home/{{ username }}/.zshrc
+        regexp: '^export PROMPT='
+        line: 'export PROMPT="$(toolbox_prompt_info) $PROMPT"'
+        state: present
+
+    - name: Unset VERSION environment variable in zsh
+      become: false
+      ansible.builtin.lineinfile:
+        path: /home/{{ username }}/.zshrc
+        regexp: '^unset VERSION'
+        line: 'unset VERSION'
+        state: present
+
+    - name: Install Terra repo
+      ansible.builtin.yum_repository:
+        name: terra
+        description: Terra repository
+        baseurl: https://repos.fyralabs.com/terra$releasever
+        gpgcheck: false
+        enabled: true
+
+    - name: Install Microsoft key
+      ansible.builtin.rpm_key:
+        key: https://packages.microsoft.com/keys/microsoft.asc
+        state: present
+
+    - name: Create VSCode repo file
+      ansible.builtin.copy:
+        dest: /etc/yum.repos.d/vscode.repo
+        content: |
+          [code]
+          name=Visual Studio Code
+          baseurl=https://packages.microsoft.com/yumrepos/vscode
+          enabled=1
+          autorefresh=1
+          type=rpm-md
+          gpgcheck=1
+          gpgkey=https://packages.microsoft.com/keys/microsoft.asc
+        mode: '0644'
+
+    - name: Install Zed editor
+      ansible.builtin.dnf:
+        name: zed
+        state: present
+
+    - name: Install VSCode
+      ansible.builtin.dnf:
+        name: code
+        state: present
+        update_cache: true
+
+    - name: Install firefox
+      ansible.builtin.dnf:
+        name: firefox
+        state: present
+
+    - name: Install gcc
+      ansible.builtin.dnf:
+        name: gcc
+        state: present
