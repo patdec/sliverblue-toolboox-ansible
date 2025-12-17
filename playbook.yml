@@ -22,7 +22,7 @@
       ansible.builtin.get_url:
         url: https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh
         dest: /tmp/ohmyzsh_install.sh
-        mode: '0755'
+        mode: "0755"
       when: not oh_my_zsh_stat.stat.exists
 
     - name: Install oh-my-zsh
@@ -37,15 +37,15 @@
       become: false
       ansible.builtin.lineinfile:
         path: /home/{{ username }}/.zshrc
-        regexp: '^plugins='
-        line: 'plugins=(git toolbox kubectl)'
+        regexp: "^plugins="
+        line: "plugins=(git toolbox kubectl)"
         state: present
 
     - name: Set custom prompt for toolbox
       become: false
       ansible.builtin.lineinfile:
         path: /home/{{ username }}/.zshrc
-        regexp: '^export PROMPT='
+        regexp: "^export PROMPT="
         line: 'export PROMPT="$(toolbox_prompt_info) $PROMPT"'
         state: present
 
@@ -53,8 +53,8 @@
       become: false
       ansible.builtin.lineinfile:
         path: /home/{{ username }}/.zshrc
-        regexp: '^unset VERSION'
-        line: 'unset VERSION'
+        regexp: "^unset VERSION"
+        line: "unset VERSION"
         state: present
 
     - name: Install Terra repo
@@ -82,7 +82,7 @@
           type=rpm-md
           gpgcheck=1
           gpgkey=https://packages.microsoft.com/keys/microsoft.asc
-        mode: '0644'
+        mode: "0644"
 
     - name: Install Zed editor
       ansible.builtin.dnf:
@@ -103,4 +103,31 @@
     - name: Install gcc
       ansible.builtin.dnf:
         name: gcc
+        state: present
+
+    - name: Install Postgresql
+      ansible.builtin.dnf:
+        name: postgresql
+        state: present
+
+    - name: Install libpq
+      ansible.builtin.dnf:
+        name: libpq
+        state: present
+
+    - name: Install openssl devel
+      ansible.builtin.dnf:
+        name: openssl-devel
+        state: present
+
+    - name: Install Gnome Keyring
+      ansible.builtin.dnf:
+        name: gnome-keyring
+        state: present
+
+    - name: Install Heroku cli
+      become: false
+      community.general.npm:
+        name: heroku
+        global: true
         state: present
